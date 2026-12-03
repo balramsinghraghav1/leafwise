@@ -2,7 +2,7 @@
 {% block content %}
 <section class="hero wrap">
   <div class="hero-text">
-    <!-- <p class="eyebrow">Final-year project · GLA University, Mathura</p> -->
+    <p class="eyebrow">Final-year project · GLA University, Mathura</p>
     <h1>Is that leaf sick? Take a photo and find out.</h1>
     <p class="lede">Leafwise looks at a single leaf and tells you which crop it is, whether it is healthy and, if not, what is most likely wrong, with plain steps for what to do next.</p>
     <div class="hero-cta">
@@ -32,7 +32,7 @@
     <div><b>{{ stats.crops }}</b><span>crops</span></div>
     <div><b>{{ stats.diseases }}</b><span>diseases &amp; pests</span></div>
     <div><b>{{ stats.classes }}</b><span>classes incl. healthy</span></div>
-    <div><b>99.67%</b><span>accuracy on unseen test leaves</span></div>
+    {% if facts.pv %}<div><b>{{ facts.pv.accuracy }}</b><span>accuracy on unseen test leaves</span></div>{% endif %}
   </div>
 </section>
 
@@ -66,25 +66,40 @@
 <section class="wrap block split" id="about">
   <div>
     <h2>How it was built</h2>
-    <p>Leafwise uses a convolutional neural network, <strong>GoogLeNet</strong>, that was first trained on millions of everyday photos (ImageNet) and then fine-tuned on the <strong>PlantVillage</strong> dataset. That second step is called transfer learning, and it is why a small student project can reach high accuracy.</p>
-    <p>Photos were resized to 256 × 256 pixels and randomly flipped, rotated and brightness-shifted while training, so the model copes with different angles and lighting. We kept all photos of the same leaf together in either the training set or the test set, so the test score isn’t inflated by the model seeing the same leaf twice.</p>
+    <p>Leafwise is powered by <strong>DINOv2</strong>, a vision transformer from Meta that learned to understand images from about 142 million photos without any labels. We didn’t retrain all of it. We froze it and trained small add-on layers called <strong>LoRA</strong>, plus a 38-way output layer{% if facts.pv and facts.pv.trainable_pct %}, which is only about {{ facts.pv.trainable_pct }} of the model’s weights{% endif %}, on the <strong>PlantVillage</strong> dataset.</p>
+    <p>Photos were resized to 256 × 256 pixels and randomly flipped, rotated, zoomed and colour-shifted while training. The PlantVillage files carry no leaf identifier, so near-duplicate photos can land on both sides of our split and the lab score is probably a little optimistic. That is one reason why we also test on real photographs from a different dataset.</p>
+    <p>We also trained GoogLeNet, the classic choice for this dataset, as a baseline and compared the two on real-world photos, which is the harder and more honest test.</p>
     <div class="links-row">
-      <a class="btn" href="https://github.com/spMohanty/PlantVillage-Dataset" target="_blank" rel="noopener noreferrer">View the dataset on GitHub</a>
-      <!-- <a class="btn ghost" href="https://doi.org/10.3389/fpls.2016.01419" target="_blank" rel="noopener noreferrer">Read the base paper</a> -->
+      <a class="btn" href="https://github.com/spMohanty/PlantVillage-Dataset" target="_blank" rel="noopener noreferrer">PlantVillage dataset</a>
+      <a class="btn ghost" href="https://github.com/pratikkayal/PlantDoc-Dataset" target="_blank" rel="noopener noreferrer">PlantDoc dataset</a>
     </div>
+    <p class="small-links">Read more: <a href="https://arxiv.org/abs/2304.07193" target="_blank" rel="noopener noreferrer">DINOv2 paper</a> · <a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener noreferrer">LoRA paper</a> · <a href="https://doi.org/10.3389/fpls.2016.01419" target="_blank" rel="noopener noreferrer">PlantVillage base paper</a></p>
   </div>
   <div>
+    {% if facts.pv %}
     <table class="facts">
-      <caption>Our results on 10,861 test leaves the model never saw</caption>
-      <tr><th>Test accuracy</th><td>99.67%</td></tr>
-      <tr><th>Top-5 accuracy</th><td>100%</td></tr>
-      <tr><th>Macro F1-score</th><td>99.51%</td></tr>
-      <tr><th>ROC-AUC (macro)</th><td>0.9999</td></tr>
-      <tr><th>Training time</th><td>22 min on a free GPU</td></tr>
+      <caption>On {{ facts.pv.test_images }} PlantVillage test leaves the model never saw</caption>
+      <tr><th>Test accuracy</th><td>{{ facts.pv.accuracy }}</td></tr>
+      <tr><th>Top-5 accuracy</th><td>{{ facts.pv.top5 }}</td></tr>
+      <tr><th>Macro F1-score</th><td>{{ facts.pv.f1 }}</td></tr>
+      <tr><th>ROC-AUC (macro)</th><td>{{ facts.pv.auc }}</td></tr>
+      <tr><th>Training time</th><td>{{ facts.pv.minutes }} min on a free GPU</td></tr>
     </table>
+    {% endif %}
+    {% if facts.pd %}
+    <table class="facts compare">
+      <caption>On real-world photos (PlantDoc, 236 images neither model was trained on)</caption>
+      <tr><th>Model</th><th>Exact class</th><th>Top-5</th><th>Macro F1</th><th>Right crop</th></tr>
+      {% for r in facts.pd %}<tr class="{{ 'best' if r.best else '' }}"><td>{{ r.name }}</td><td>{{ r.accuracy }}</td><td>{{ r.top5 }}</td><td>{{ r.f1 }}</td><td>{{ r.crop }}</td></tr>{% endfor %}
+    </table>
+    {% endif %}
     <aside class="honest">
       <h3>Where it can struggle</h3>
+      {% if facts.pd_main %}
+      <p>PlantVillage photos were taken indoors on a plain background. On real-world photos the model names the exact class about {{ facts.pd_main.accuracy }} of the time and gets the crop right {{ facts.pd_main.crop }} of the time. So treat a field result as a helpful hint, not a diagnosis, and photograph one leaf against a plain surface for the best results.</p>
+      {% else %}
       <p>PlantVillage photos were taken indoors on a plain background. Real field photos, with soil, shadows and other leaves behind, are harder, so expect lower confidence there. Photograph one leaf against a plain surface for the best results.</p>
+      {% endif %}
     </aside>
   </div>
 </section>

@@ -39,7 +39,7 @@
     var res = data.result, top = res.top[0], adv = data.advice;
     $("#empty").hidden = true; $("#out").hidden = false;
     var tag = $("#tag"); tag.textContent = top.healthy ? "Healthy" : "Problem found"; tag.className = "tag " + (top.healthy ? "ok" : "bad");
-    var cause = $("#cause"); cause.textContent = adv ? adv.cause_label : ""; cause.hidden = !adv;
+    var cause = $("#cause"); cause.textContent = adv ? adv.cause_label : ""; cause.hidden = !adv || top.healthy;
     $("#disease").textContent = top.healthy ? top.crop + " leaf looks healthy" : top.disease;
     $("#crop-line").textContent = top.crop + " · " + pct(top.confidence) + " confident";
     $("#low").hidden = top.confidence >= 0.6;

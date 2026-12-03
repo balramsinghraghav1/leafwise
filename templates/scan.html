@@ -15,7 +15,7 @@
     <div>{% if s.image %}<img class="photo" src="data:image/jpeg;base64,{{ s.image }}" alt="The scanned leaf">{% endif %}</div>
     <div class="card">
       <p><span class="tag {{ 'ok' if s.healthy else 'bad' }}">{{ 'Healthy' if s.healthy else 'Problem found' }}</span>
-        {% if advice %}<span class="tag soft">{{ advice.cause_label }}</span>{% endif %}</p>
+        {% if advice and not s.healthy %}<span class="tag soft">{{ advice.cause_label }}</span>{% endif %}</p>
       <p class="big">{{ '%.1f' % (s.confidence * 100) }}% confident</p>
       {% if advice %}
         <p>{{ advice.about }}</p>

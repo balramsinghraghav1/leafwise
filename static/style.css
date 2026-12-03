@@ -85,6 +85,8 @@ img{max-width:100%}
 .cta-in{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding-top:36px;padding-bottom:36px}
 .cta h2{margin:0}
 
+.facts+.facts,.facts+.honest{margin-top:18px}.compare th,.compare td{font-size:.88rem;padding:8px 10px;text-align:right}.compare th:first-child,.compare td:first-child{text-align:left}.compare tr:first-of-type th{background:#ece7d8}.compare tr.best td{background:var(--ok-bg)}.small-links{font-size:.9rem;margin:14px 0 0}
+
 /* auth */
 .auth{display:flex;justify-content:center;padding-top:clamp(28px,6vw,64px);padding-bottom:40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:clamp(18px,3vw,28px)}

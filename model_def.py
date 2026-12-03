@@ -25,3 +25,18 @@ def build_model(arch: str, n_classes: int, pretrained: bool):
     else:
         raise ValueError(f"arch must be one of {ARCHS}")
     return m
+
+
+class HFNet(nn.Module):
+    """Hugging Face vision transformer backbone (DINOv2 / DINOv3) + classification head.
+    Same structure as the Colab notebook: CLS token + mean of patch tokens -> LayerNorm -> Linear."""
+
+    def __init__(self, backbone, hidden, n_classes, n_reg=0):
+        super().__init__()
+        self.backbone, self.n_reg = backbone, n_reg
+        self.head = nn.Sequential(nn.LayerNorm(hidden * 2), nn.Dropout(0.1), nn.Linear(hidden * 2, n_classes))
+
+    def forward(self, x):
+        h = self.backbone(pixel_values=x).last_hidden_state
+        import torch
+        return self.head(torch.cat([h[:, 0], h[:, 1 + self.n_reg:].mean(1)], 1))

@@ -1,19 +1,26 @@
-# Leafwise: Image-Based Plant Disease Detection 
+# Leafwise: Image-Based Plant Disease Detection (Group G176)
 
-Website: landing page, register / login, leaf detection (GoogLeNet trained on PlantVillage), per-user scan history in MongoDB Atlas, disease guide and printable reports.
+Website: landing page, register / login, leaf detection (DINOv2 + LoRA trained on PlantVillage), per-user scan history in MongoDB Atlas, disease guide and printable reports.
 
 ## 1. Set up (Windows PowerShell)
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements.txt   # includes transformers, needed for the DINOv2 model
 ```
 
-## 2. Put your trained model here
-Copy the file you downloaded from Colab to:
-```
-model/plant_model.pt
-```
+## 2. Put your trained model (and result files) here
+From the Colab results folder (`/content/results/dinov2-base_lora_full/`) copy into the project's `model/` folder:
+
+| File from Colab | Save it as | Why |
+|---|---|---|
+| `plant_model_dinov2-base.pt` | `model/plant_model.pt` | the model the website uses (**keep this exact name**) |
+| `metrics.json` | `model/metrics.json` | numbers shown on the landing page |
+| `plantdoc_comparison.csv` | `model/plantdoc_comparison.csv` | GoogLeNet vs DINOv2 table on the landing page |
+
+Keep your old GoogLeNet file as `model/plant_model_googlenet.pt`. The website still understands the old GoogLeNet file too, so you can switch back by renaming it to `plant_model.pt`.
+If `metrics.json` / `plantdoc_comparison.csv` are missing, the site simply hides those numbers.
+Restart the app after changing any file in `model/`.
 
 ## 3. Fill in `.env`
 Copy `.env.example` to `.env` (if you already have a `.env` with your real values, just keep it).

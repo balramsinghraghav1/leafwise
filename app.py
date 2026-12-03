@@ -1,5 +1,7 @@
 import base64
+import csv
 import io
+import json
 import logging
 import os
 import re
@@ -39,6 +41,47 @@ ALLOWED = {"png", "jpg", "jpeg", "webp", "bmp"}
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 predictor = Predictor(os.getenv("MODEL_PATH", "model/plant_model.pt"))
+
+
+# ---- numbers shown on the landing page: read from files copied out of the Colab results folder ----
+MODEL_NAMES = {"dinov2-base": "DINOv2 + LoRA", "googlenet": "GoogLeNet (first model)"}
+
+
+def _pct(x, d=1):
+    return f"{float(x) * 100:.{d}f}%"
+
+
+def load_facts(model_path):
+    d = os.path.dirname(model_path) or "."
+    facts = {"pv": None, "pd": [], "pd_main": None}
+    try:
+        with open(os.path.join(d, "metrics.json"), encoding="utf-8") as f:
+            m = json.load(f)
+        pv = {"accuracy": _pct(m["test_accuracy"], 2), "top5": _pct(m["top5_accuracy"], 2), "f1": _pct(m["f1_macro"], 2),
+              "auc": f'{float(m["roc_auc_macro"]):.4f}', "test_images": f'{int(m["test_images"]):,}',
+              "minutes": round(float(m["train_minutes"])), "trainable_pct": None}
+        if m.get("trainable_params_M") and m.get("total_params_M"):
+            pv["trainable_pct"] = f'{float(m["trainable_params_M"]) / float(m["total_params_M"]) * 100:.1f}%'
+        facts["pv"] = pv
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        with open(os.path.join(d, "plantdoc_comparison.csv"), newline="", encoding="utf-8") as f:
+            rows = [{"name": MODEL_NAMES.get(r["model"].strip().lower(), r["model"].strip()), "raw": float(r["accuracy"]),
+                     "accuracy": _pct(r["accuracy"]), "top5": _pct(r["top5"]), "f1": _pct(r["macro_f1"]),
+                     "crop": _pct(r["crop_accuracy"])} for r in csv.DictReader(f)]
+        if rows:
+            best = max(r["raw"] for r in rows)
+            for r in rows:
+                r["best"] = r["raw"] == best
+            facts["pd"] = rows
+            facts["pd_main"] = next((r for r in rows if "dino" in r["name"].lower()), rows[0])
+    except (OSError, ValueError, KeyError, TypeError):
+        facts["pd"], facts["pd_main"] = [], None
+    return facts
+
+
+FACTS = load_facts(os.getenv("MODEL_PATH", "model/plant_model.pt"))
 
 # ------------------------------------------------------------------ database
 _client = None
@@ -132,7 +175,7 @@ def login_required(f):
 @app.context_processor
 def inject():
     user = {"id": session["uid"], "name": session.get("uname", "")} if session.get("uid") else None
-    return {"user": user, "endpoint": request.endpoint,
+    return {"user": user, "endpoint": request.endpoint, "facts": FACTS, "model_label": getattr(predictor, "label", ""),
             "stats": {"crops": knowledge.N_CROPS, "diseases": knowledge.N_DISEASES, "classes": knowledge.N_CLASSES}}
 
 
