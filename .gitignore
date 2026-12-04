@@ -1,20 +1,6 @@
-# Environment variables
 .env
-
-# Virtual environments
 .venv/
-.venv-1/
+.venv-3/
 venv/
-env/
-
-# Python cache & compiled files
 __pycache__/
-*.py[cod]
-*$py.class
-
-# IDE & OS files
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-model/plant_model.pt
+*.pyc
